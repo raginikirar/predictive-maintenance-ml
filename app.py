@@ -329,69 +329,69 @@ def main():
         with st.expander("View Raw Data Sample"):
             st.dataframe(df.head(20), width='stretch')
     
-    with tab5:
+with tab5:
         st.header("About This Project")
-        
+
         st.markdown("""
-        ### Predictive Maintenance for Industrial Machines
-        
-        **Objective**: Predict whether an industrial machine will fail based on sensor readings.
-        
-        **Dataset**: UCI AI4I 2020 Predictive Maintenance Dataset (10,000 samples)
-        
-        **Features Used**:
+### Predictive Maintenance for Industrial Machines
+
+**Objective**: Predict whether an industrial machine will fail based on sensor readings.
+
+**Dataset**: UCI AI4I 2020 Predictive Maintenance Dataset (10,000 samples)
+
+**Features Used**:
 - Air Temperature [K]
 - Process Temperature [K]
 - Rotational Speed [rpm]
 - Torque [Nm]
 - Tool Wear [min]
 - Product Type (L/M/H)
-        
-        **Excluded (Data Leakage Prevention)**:
+
+**Excluded (Data Leakage Prevention)**:
 - TWF (Tool Wear Failure)
 - HDF (Heat Dissipation Failure)
 - PWF (Power Failure)
 - OSF (Overstrain Failure)
 - RNF (Random Failure)
-        
-        **Models Trained**:
+
+**Models Trained**:
 1. Logistic Regression (baseline)
 2. Decision Tree
 3. **Random Forest** ⭐ *Best Model*
 4. XGBoost
-        
-        **Class Imbalance Handling**: SMOTE + Class Weights (3.4% failure rate)
-        
-        **Evaluation Metrics**: F1-Score, Recall, Precision, ROC-AUC
-        
-        **Explainability**: SHAP (SHapley Additive exPlanations)
-        """)
-        
+
+**Class Imbalance Handling**: SMOTE + Class Weights (3.4% failure rate)
+
+**Evaluation Metrics**: F1-Score, Recall, Precision, ROC-AUC
+
+**Explainability**: SHAP (SHapley Additive exPlanations)
+""")
+
         st.markdown("### Key Results")
         st.markdown("""
-        | Model | F1-Score | Recall | Precision | ROC-AUC |
-        |-------|----------|--------|-----------|---------|
-        | **Random Forest** | **0.634** | **0.765** | **0.542** | **0.979** |
-        | XGBoost | 0.567 | 0.868 | 0.421 | 0.965 |
-        | Decision Tree | 0.489 | 0.824 | 0.348 | 0.896 |
-        | Logistic Regression | 0.242 | 0.838 | 0.141 | 0.906 |
-        """)
+| Model | F1-Score | Recall | Precision | ROC-AUC |
+|-------|----------|--------|-----------|---------|
+| **Random Forest** | **0.634** | **0.765** | **0.542** | **0.979** |
+| XGBoost | 0.567 | 0.868 | 0.421 | 0.965 |
+| Decision Tree | 0.489 | 0.824 | 0.348 | 0.896 |
+| Logistic Regression | 0.242 | 0.838 | 0.141 | 0.906 |
+""")
 
         st.markdown("""
-        ### Team — GRP-06 (MITS Gwalior)
-        - **Ragini Kirar** — Batch CSV Prediction Module, Pipeline Verification & Deployment
-        - **Muskan Chhonkar** — Project Documentation & Reporting
-        - **Aarav Shrivastava** — Core ML Modeling & Dashboard Setup
-        """)
-        
+### Team — GRP-06 (MITS Gwalior)
+- **Ragini Kirar** — Batch CSV Prediction Module, Pipeline Verification & Deployment
+- **Muskan Chhonkar** — Project Documentation & Reporting
+- **Aarav Shrivastava** — Core ML Modeling & Dashboard Setup
+""")
+
         st.markdown("""
-        ### Technical Details
+### Technical Details
 - **Framework**: Python, scikit-learn, XGBoost, imbalanced-learn, SHAP
 - **Deployment**: Streamlit
 - **Data Source**: UCI Machine Learning Repository
 - **License**: CC BY 4.0
-        """)
-        
+""")
+
         st.markdown("---")
         st.caption("Built for evaluation demonstration • GRP-06 Predictive Maintenance Project")
 
