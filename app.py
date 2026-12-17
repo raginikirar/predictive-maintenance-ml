@@ -398,9 +398,8 @@ def main():
                     st.error(f"Missing required columns: {missing_cols}")
                 else:
                     X_batch = batch_df[FEATURE_COLS].copy()
-                    if X_batch['Type'].dtype == 'object':
-                        X_batch['Type'] = X_batch['Type'].map(TYPE_MAP)
-
+                   if not pd.api.types.is_numeric_dtype(X_batch['Type']):
+                           X_batch['Type'] = X_batch['Type'].astype(str).str.strip().str.upper().map(TYPE_MAP)
                     if X_batch.isnull().any().any():
                         st.warning("Some rows contain missing or invalid values (check `Type` is L, M, or H). Dropping invalid rows.")
                         valid_idx = X_batch.dropna().index
