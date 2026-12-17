@@ -296,7 +296,7 @@ def main():
                     help="Product quality variant: L=Low, M=Medium, H=High"
                 )
 
-                predict_clicked = st.button("🔍 Predict Machine Failure", type="primary", use_container_width=True)
+                st.caption("⚡ Prediction updates automatically as you adjust sliders.")
 
         with col2:
             with st.container(border=True):
