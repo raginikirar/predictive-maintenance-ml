@@ -1,3 +1,6 @@
+## Live Demo
+Try the live dashboard here: [Machine Failure Predictor](https://machine-failure-predictor-ml.streamlit.app)
+
 # Predictive Maintenance & Industrial Machine Failure Prediction
 
 This project predicts whether an industrial machine is likely to fail using the **UCI AI4I 2020 Predictive Maintenance Dataset**.
