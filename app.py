@@ -416,7 +416,44 @@ def main():
                     mime="text/csv",
                     use_container_width=True
                 )
-            with st.container(border=True):
+            with c_right:
+                uploaded_file = st.file_uploader("Upload Machine Sensor CSV", type=["csv"])
+
+        if uploaded_file is not None:
+            try:
+                batch_df = pd.read_csv(uploaded_file)
+                missing_cols = [c for c in FEATURE_COLS if c not in batch_df.columns]
+
+                if missing_cols:
+                    st.error(f"Missing required columns: {missing_cols}")
+                else:
+                    X_batch = batch_df[FEATURE_COLS].copy()
+                    if not pd.api.types.is_numeric_dtype(X_batch['Type']):
+                        X_batch['Type'] = X_batch['Type'].astype(str).str.strip().str.upper().map(TYPE_MAP)
+                    if X_batch.isnull().any().any():
+                        st.warning("Some rows contain missing or invalid values (check `Type` is L, M, or H). Dropping invalid rows.")
+                        valid_idx = X_batch.dropna().index
+                        X_batch = X_batch.loc[valid_idx]
+                        result_df = batch_df.loc[valid_idx].copy()
+                    else:
+                        result_df = batch_df.copy()
+
+                    X_scaled = scaler.transform(X_batch)
+                    preds = model.predict(X_scaled)
+                    probs = model.predict_proba(X_scaled)[:, 1]
+
+                    result_df['Predicted_Failure'] = np.where(preds == 1, 'Failure', 'No Failure')
+                    result_df['Failure_Probability (%)'] = np.round(probs * 100, 2)
+
+                    total_machines = len(result_df)
+                    at_risk = int(preds.sum())
+
+                    m1, m2, m3 = st.columns(3)
+                    m1.metric("Machines Analyzed", f"{total_machines:,}")
+                    m2.metric("High-Risk Failures", f"{at_risk:,}", delta=f"{(at_risk/total_machines*100):.1f}%" if total_machines else "0%", delta_color="inverse")
+                    m3.metric("Healthy Machines", f"{total_machines - at_risk:,}")
+
+                    with st.container(border=True):
                         st.subheader("Prediction Results")
                         st.dataframe(result_df, use_container_width=True)
                         st.download_button(
