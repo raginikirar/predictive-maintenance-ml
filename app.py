@@ -12,7 +12,7 @@ st.set_page_config(
     page_title="SenseMaint AI — Predictive Maintenance",
     page_icon="⚙️",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 # ---------------------------------------------------------
@@ -22,15 +22,19 @@ st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-    /* Hide Streamlit default clutter while keeping sidebar toggle accessible */
+    /* Hide Streamlit default clutter & sidebar completely for full-width view */
     #MainMenu {visibility: hidden; display: none !important;}
     [data-testid="stMainMenu"] {visibility: hidden; display: none !important;}
     [data-testid="stToolbar"] {visibility: hidden; display: none !important;}
     [data-testid="stDecoration"] {visibility: hidden; display: none !important;}
+    [data-testid="stSidebar"] {visibility: hidden; display: none !important;}
+    [data-testid="collapsedControl"] {visibility: hidden; display: none !important;}
+    [data-testid="stSidebarCollapsedControl"] {visibility: hidden; display: none !important;}
     footer {visibility: hidden; display: none !important;}
     [data-testid="stHeader"] {
         background: transparent !important;
-        height: 2rem !important;
+        height: 0 !important;
+        min-height: 0 !important;
     }
 
     /* Global Font & Dark Canvas (preserve Material icon fonts) */
@@ -462,36 +466,6 @@ st.markdown("""
         background: rgba(20, 83, 45, 0.14);
     }
 
-    /* Sidebar Styling */
-    [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #0b1120 0%, #090d16 100%) !important;
-        border-right: 1px solid rgba(148, 163, 184, 0.15);
-    }
-    .sidebar-brand {
-        padding: 0.4rem 0 0.9rem 0;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.15);
-        margin-bottom: 0.9rem;
-    }
-    .sidebar-card {
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 12px;
-        padding: 0.85rem 0.95rem;
-        margin-bottom: 0.75rem;
-        transition: border-color 0.2s ease;
-    }
-    .sidebar-card:hover {
-        border-color: rgba(56, 189, 248, 0.35);
-    }
-    .sidebar-card-label {
-        font-size: 0.7rem;
-        color: #64748b;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        margin-bottom: 0.25rem;
-    }
-
     /* Expander & File Uploader Dark Polish */
     [data-testid="stExpander"] {
         background: rgba(15, 23, 42, 0.62) !important;
@@ -666,34 +640,7 @@ for _k, _v in DEFAULT_INPUTS.items():
         st.session_state[_k] = _v
 
 # ---------------------------------------------------------
-# 4. SIDEBAR (Clean SenseMaint AI Branding)
-# ---------------------------------------------------------
-with st.sidebar:
-    st.markdown("""
-<div class="sidebar-brand">
-    <div style="font-size:1.25rem; font-weight:800; color:#f8fafc; letter-spacing:-0.02em;">⚙️ SenseMaint AI</div>
-    <div style="font-size:0.78rem; color:#94a3b8; margin-top:2px;">Industrial IoT Predictive Maintenance</div>
-</div>
-<div class="sidebar-card">
-    <div class="sidebar-card-label">Active Model</div>
-    <div style="font-size:1.05rem; color:#38bdf8; font-weight:700;">Random Forest Classifier</div>
-    <div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px;">F1: <b>0.634</b> &nbsp;•&nbsp; ROC-AUC: <b>0.979</b></div>
-</div>
-<div class="sidebar-card">
-    <div class="sidebar-card-label">Telemetry Dataset</div>
-    <div style="font-size:0.95rem; color:#f8fafc; font-weight:600;">UCI AI4I 2020</div>
-    <div style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">10,000 sensor logs • 6 features • 3.4% failure rate</div>
-</div>
-<div class="sidebar-card">
-    <div class="sidebar-card-label">Pipeline Architecture</div>
-    <div style="font-size:0.78rem; color:#cbd5e1; margin-top:4px; line-height:1.5;">
-        StandardScaler • SMOTE Balancing • Scikit-learn • XGBoost • SHAP • Plotly
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
-# ---------------------------------------------------------
-# 5. MAIN DASHBOARD
+# 4. MAIN DASHBOARD
 # ---------------------------------------------------------
 def main():
     # Glassmorphic Hero Header + Live Status Pill
