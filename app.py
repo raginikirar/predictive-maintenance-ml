@@ -4,8 +4,10 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-from pathlib import Path
 
+# ---------------------------------------------------------
+# 1. PAGE CONFIG
+# ---------------------------------------------------------
 st.set_page_config(
     page_title="Predictive Maintenance - Machine Failure Prediction",
     page_icon="⚙️",
@@ -13,6 +15,106 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+# ---------------------------------------------------------
+# 2. CUSTOM CSS (Modern Industrial SaaS Theme)
+# ---------------------------------------------------------
+st.markdown("""
+<style>
+    /* Clean background spacing */
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 2rem;
+    }
+
+    /* Hero Banner */
+    .hero-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0ea5e9 150%);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 16px;
+        padding: 1.6rem 2rem;
+        margin-bottom: 1.4rem;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+    .hero-title {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #f8fafc;
+        margin: 0;
+        letter-spacing: -0.5px;
+    }
+    .hero-subtitle {
+        font-size: 1rem;
+        color: #cbd5e1;
+        margin: 0.4rem 0 0 0;
+    }
+    .hero-badge {
+        display: inline-block;
+        background: rgba(14, 165, 233, 0.18);
+        color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        border-radius: 999px;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        margin-top: 0.75rem;
+        margin-right: 0.4rem;
+    }
+
+    /* Metric Card Styling */
+    [data-testid="stMetric"] {
+        background: rgba(30, 41, 59, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 12px;
+        padding: 1rem 1.2rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    [data-testid="stMetricLabel"] {
+        color: #94a3b8 !important;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    [data-testid="stMetricValue"] {
+        color: #f8fafc !important;
+        font-weight: 700;
+    }
+
+    /* Tab Styling */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        padding-bottom: 6px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        background-color: rgba(30, 41, 59, 0.5);
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        color: #cbd5e1;
+        font-weight: 600;
+        border: 1px solid transparent;
+    }
+    .stTabs [aria-selected="true"] {
+        background: linear-gradient(135deg, #0284c7, #0ea5e9) !important;
+        color: #ffffff !important;
+        border: 1px solid #38bdf8 !important;
+    }
+
+    /* Sidebar Styling */
+    [data-testid="stSidebar"] {
+        border-right: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .sidebar-card {
+        background: rgba(30, 41, 59, 0.7);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+        margin-bottom: 0.8rem;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# ---------------------------------------------------------
+# 3. LOAD MODEL & DATA
+# ---------------------------------------------------------
 @st.cache_resource
 def load_model():
     model = joblib.load('models/best_model_random_forest.pkl')
@@ -32,7 +134,6 @@ metrics_df = load_metrics()
 df = load_sample_data()
 
 TYPE_MAP = {'L': 0, 'M': 1, 'H': 2}
-TYPE_REV = {0: 'L', 1: 'M', 2: 'H'}
 FEATURE_COLS = [
     'Air temperature [K]',
     'Process temperature [K]',
@@ -48,10 +149,72 @@ def predict_failure(features):
     prob = model.predict_proba(X)[0][1]
     return bool(pred), prob
 
+def style_plotly(fig, height=350):
+    fig.update_layout(
+        height=height,
+        paper_bgcolor='rgba(0,0,0,0)',
+        plot_bgcolor='rgba(0,0,0,0)',
+        font=dict(color='#e2e8f0'),
+        margin=dict(l=20, r=20, t=40, b=20)
+    )
+    fig.update_xaxes(gridcolor='rgba(148,163,184,0.12)')
+    fig.update_yaxes(gridcolor='rgba(148,163,184,0.12)')
+    return fig
+
+# Initialize session state for preset buttons
+if "air_temp" not in st.session_state:
+    st.session_state.air_temp = 300.0
+    st.session_state.proc_temp = 310.0
+    st.session_state.rot_speed = 1500
+    st.session_state.torque = 40.0
+    st.session_state.tool_wear = 100
+    st.session_state.prod_type = 'M'
+
+# ---------------------------------------------------------
+# 4. SIDEBAR
+# ---------------------------------------------------------
+with st.sidebar:
+    st.markdown("## ⚙️ GRP-06 Project")
+    st.markdown("""
+<div class="sidebar-card">
+    <div style="font-size:0.8rem; color:#94a3b8; font-weight:600;">BEST MODEL</div>
+    <div style="font-size:1.15rem; color:#38bdf8; font-weight:700;">Random Forest</div>
+    <div style="font-size:0.85rem; color:#cbd5e1; margin-top:4px;">F1: <b>0.634</b> &nbsp;|&nbsp; ROC-AUC: <b>0.979</b></div>
+</div>
+<div class="sidebar-card">
+    <div style="font-size:0.8rem; color:#94a3b8; font-weight:600;">DATASET</div>
+    <div style="font-size:0.95rem; color:#f8fafc; font-weight:600;">UCI AI4I 2020</div>
+    <div style="font-size:0.82rem; color:#cbd5e1; margin-top:4px;">10,000 samples • 6 sensor features • 3.4% failure rate</div>
+</div>
+""", unsafe_allow_html=True)
+
+    st.markdown("### 👥 Team (MITS Gwalior)")
+    st.markdown(
+        "- **Ragini Kirar**\n"
+        "- **Muskan Chhonkar**\n"
+        "- **Aarav Shrivastava**"
+    )
+    st.markdown("---")
+    st.caption("Built with Python, Scikit-learn, XGBoost, SHAP & Streamlit")
+
+# ---------------------------------------------------------
+# 5. MAIN DASHBOARD
+# ---------------------------------------------------------
 def main():
-    st.title("⚙️ Predictive Maintenance Dashboard")
-    st.markdown("**Industrial Machine Failure Prediction** using Random Forest (F1=0.634, ROC-AUC=0.979)")
-    
+    # Hero Banner
+    st.markdown("""
+<div class="hero-banner">
+    <div class="hero-title">⚙️ Predictive Maintenance Dashboard</div>
+    <div class="hero-subtitle">Industrial Machine Failure Prediction & Sensor Analytics powered by Random Forest</div>
+    <div>
+        <span class="hero-badge">🤖 Random Forest (Best)</span>
+        <span class="hero-badge">📈 ROC-AUC: 0.979</span>
+        <span class="hero-badge">⚡ Real-Time & Batch</span>
+        <span class="hero-badge">🔍 SHAP Explainability</span>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "🔮 Live Prediction",
         "📂 Batch Prediction",
@@ -59,48 +222,86 @@ def main():
         "📈 Data Explorer",
         "ℹ️ About"
     ])
-    
+
+    # ==================== TAB 1: LIVE PREDICTION ====================
     with tab1:
-        st.header("Machine Failure Prediction")
-        
-        col1, col2 = st.columns([1, 1])
-        
+        st.markdown("#### Quick Test Scenarios *(1-Click Presets)*")
+        p1, p2, p3, _ = st.columns([1.2, 1.2, 1.2, 2.4])
+        if p1.button("✅ Normal Machine", use_container_width=True):
+            st.session_state.air_temp = 298.5
+            st.session_state.proc_temp = 309.0
+            st.session_state.rot_speed = 1600
+            st.session_state.torque = 32.0
+            st.session_state.tool_wear = 45
+            st.session_state.prod_type = 'H'
+            st.rerun()
+        if p2.button("🔥 High Torque Risk", use_container_width=True):
+            st.session_state.air_temp = 302.5
+            st.session_state.proc_temp = 312.0
+            st.session_state.rot_speed = 1280
+            st.session_state.torque = 68.0
+            st.session_state.tool_wear = 175
+            st.session_state.prod_type = 'L'
+            st.rerun()
+        if p3.button("🛠️ Tool Wear Failure", use_container_width=True):
+            st.session_state.air_temp = 301.0
+            st.session_state.proc_temp = 311.0
+            st.session_state.rot_speed = 1450
+            st.session_state.torque = 52.0
+            st.session_state.tool_wear = 230
+            st.session_state.prod_type = 'L'
+            st.rerun()
+
+        st.write("")
+        col1, col2 = st.columns([1, 1.15], gap="large")
+
         with col1:
-            st.subheader("Input Parameters")
-            
-            air_temp = st.slider(
-                "Air Temperature [K]", 
-                min_value=295.0, max_value=305.0, value=300.0, step=0.1,
-                help="Ambient air temperature in Kelvin"
-            )
-            proc_temp = st.slider(
-                "Process Temperature [K]", 
-                min_value=305.0, max_value=315.0, value=310.0, step=0.1,
-                help="Process temperature in Kelvin"
-            )
-            rot_speed = st.slider(
-                "Rotational Speed [rpm]", 
-                min_value=1100, max_value=2900, value=1500, step=10,
-                help="Rotational speed in revolutions per minute"
-            )
-            torque = st.slider(
-                "Torque [Nm]", 
-                min_value=3.0, max_value=80.0, value=40.0, step=0.5,
-                help="Torque in Newton meters"
-            )
-            tool_wear = st.slider(
-                "Tool Wear [min]", 
-                min_value=0, max_value=250, value=100, step=5,
-                help="Tool wear in minutes"
-            )
-            prod_type = st.selectbox(
-                "Product Type", 
-                options=['L', 'M', 'H'],
-                index=1,
-                help="Product quality variant: L=Low, M=Medium, H=High"
-            )
-            
-            if st.button("🔍 Predict Failure", type="primary", width='stretch'):
+            with st.container(border=True):
+                st.subheader("🎛️ Input Parameters")
+
+                air_temp = st.slider(
+                    "Air Temperature [K]",
+                    min_value=295.0, max_value=305.0,
+                    value=float(st.session_state.air_temp), step=0.1,
+                    help="Ambient air temperature in Kelvin"
+                )
+                proc_temp = st.slider(
+                    "Process Temperature [K]",
+                    min_value=305.0, max_value=315.0,
+                    value=float(st.session_state.proc_temp), step=0.1,
+                    help="Process temperature in Kelvin"
+                )
+                rot_speed = st.slider(
+                    "Rotational Speed [rpm]",
+                    min_value=1100, max_value=2900,
+                    value=int(st.session_state.rot_speed), step=10,
+                    help="Rotational speed in revolutions per minute"
+                )
+                torque = st.slider(
+                    "Torque [Nm]",
+                    min_value=3.0, max_value=80.0,
+                    value=float(st.session_state.torque), step=0.5,
+                    help="Torque in Newton meters"
+                )
+                tool_wear = st.slider(
+                    "Tool Wear [min]",
+                    min_value=0, max_value=250,
+                    value=int(st.session_state.tool_wear), step=5,
+                    help="Tool wear in minutes"
+                )
+                prod_type = st.selectbox(
+                    "Product Type",
+                    options=['L', 'M', 'H'],
+                    index=['L', 'M', 'H'].index(st.session_state.prod_type),
+                    help="Product quality variant: L=Low, M=Medium, H=High"
+                )
+
+                predict_clicked = st.button("🔍 Predict Machine Failure", type="primary", use_container_width=True)
+
+        with col2:
+            with st.container(border=True):
+                st.subheader("📌 Prediction Result")
+
                 features = pd.DataFrame([{
                     'Air temperature [K]': air_temp,
                     'Process temperature [K]': proc_temp,
@@ -109,71 +310,84 @@ def main():
                     'Tool wear [min]': tool_wear,
                     'Type': TYPE_MAP[prod_type]
                 }])
-                
+
                 pred, prob = predict_failure(features)
-                
-                with col2:
-                    st.subheader("Prediction Result")
-                    
+
+                r1, r2 = st.columns([1.3, 1])
+                with r1:
                     if pred:
                         st.error("⚠️ **FAILURE PREDICTED**")
-                        st.metric("Failure Probability", f"{prob:.1%}", delta="High Risk")
                     else:
                         st.success("✅ **NO FAILURE PREDICTED**")
-                        st.metric("Failure Probability", f"{prob:.1%}", delta="Normal")
-                    
-                    fig = go.Figure(go.Indicator(
-                        mode="gauge+number+delta",
-                        value=prob * 100,
-                        domain={'x': [0, 1], 'y': [0, 1]},
-                        title={'text': "Failure Risk Score"},
-                        delta={'reference': 50},
-                        gauge={
-                            'axis': {'range': [0, 100]},
-                            'bar': {'color': "red" if prob > 0.5 else "green"},
-                            'steps': [
-                                {'range': [0, 30], 'color': "lightgreen"},
-                                {'range': [30, 70], 'color': "yellow"},
-                                {'range': [70, 100], 'color': "lightcoral"}
-                            ],
-                            'threshold': {
-                                'line': {'color': "red", 'width': 4},
-                                'thickness': 0.75,
-                                'value': 90
-                            }
-                        }
-                    ))
-                    fig.update_layout(height=300)
-                    st.plotly_chart(fig, width='stretch')
-                    
-                    st.markdown("### Feature Contribution (SHAP-inspired)")
-                    feature_importance = {
-                        'Tool Wear': tool_wear / 250,
-                        'Torque': torque / 80,
-                        'Process Temp': (proc_temp - 305) / 10,
-                        'Air Temp': (air_temp - 295) / 10,
-                        'Rotational Speed': (rot_speed - 1100) / 1800,
-                        'Type': TYPE_MAP[prod_type] / 2
-                    }
-                    imp_df = pd.DataFrame(list(feature_importance.items()), columns=['Feature', 'Normalized Value'])
-                    fig_bar = px.bar(imp_df, x='Normalized Value', y='Feature', orientation='h',
-                                    color='Normalized Value', color_continuous_scale='RdYlGn_r')
-                    fig_bar.update_layout(height=300, showlegend=False)
-                    st.plotly_chart(fig_bar, width='stretch')
+                with r2:
+                    st.metric(
+                        "Failure Probability",
+                        f"{prob:.1%}",
+                        delta="High Risk" if pred else "Normal",
+                        delta_color="inverse" if pred else "normal"
+                    )
 
+                fig = go.Figure(go.Indicator(
+                    mode="gauge+number+delta",
+                    value=prob * 100,
+                    domain={'x': [0, 1], 'y': [0, 1]},
+                    title={'text': "Failure Risk Score (%)", 'font': {'color': '#e2e8f0'}},
+                    delta={'reference': 50},
+                    gauge={
+                        'axis': {'range': [0, 100], 'tickcolor': '#94a3b8'},
+                        'bar': {'color': "#ef4444" if prob > 0.5 else "#22c55e"},
+                        'bgcolor': "rgba(15,23,42,0.5)",
+                        'steps': [
+                            {'range': [0, 30], 'color': "rgba(34, 197, 94, 0.25)"},
+                            {'range': [30, 70], 'color': "rgba(234, 179, 8, 0.25)"},
+                            {'range': [70, 100], 'color': "rgba(239, 68, 68, 0.3)"}
+                        ],
+                        'threshold': {
+                            'line': {'color': "#ef4444", 'width': 4},
+                            'thickness': 0.75,
+                            'value': 50
+                        }
+                    }
+                ))
+                fig = style_plotly(fig, height=270)
+                st.plotly_chart(fig, use_container_width=True)
+
+                st.markdown("##### Feature Contribution (Normalized)")
+                feature_importance = {
+                    'Tool Wear': tool_wear / 250,
+                    'Torque': torque / 80,
+                    'Process Temp': (proc_temp - 305) / 10,
+                    'Air Temp': (air_temp - 295) / 10,
+                    'Rotational Speed': (rot_speed - 1100) / 1800,
+                    'Type': TYPE_MAP[prod_type] / 2
+                }
+                imp_df = pd.DataFrame(list(feature_importance.items()), columns=['Feature', 'Normalized Value'])
+                fig_bar = px.bar(
+                    imp_df, x='Normalized Value', y='Feature', orientation='h',
+                    color='Normalized Value', color_continuous_scale='RdYlGn_r'
+                )
+                fig_bar = style_plotly(fig_bar, height=250)
+                fig_bar.update_layout(showlegend=False, coloraxis_showscale=False)
+                st.plotly_chart(fig_bar, use_container_width=True)
+
+    # ==================== TAB 2: BATCH PREDICTION ====================
     with tab2:
-        st.header("📂 Batch CSV Failure Prediction")
+        st.subheader("📂 Batch CSV Failure Prediction")
         st.markdown("Upload a CSV file containing machine sensor logs to predict failures across multiple machines at once.")
 
-        sample_template = df[FEATURE_COLS].head(10).copy()
-        st.download_button(
-            label="📥 Download Sample CSV Template",
-            data=sample_template.to_csv(index=False).encode('utf-8'),
-            file_name="sample_machines.csv",
-            mime="text/csv"
-        )
-
-        uploaded_file = st.file_uploader("Upload Machine Sensor CSV", type=["csv"])
+        with st.container(border=True):
+            c_left, c_right = st.columns([1, 2])
+            with c_left:
+                sample_template = df[FEATURE_COLS].head(10).copy()
+                st.download_button(
+                    label="📥 Download Sample CSV Template",
+                    data=sample_template.to_csv(index=False).encode('utf-8'),
+                    file_name="sample_machines.csv",
+                    mime="text/csv",
+                    use_container_width=True
+                )
+            with c_right:
+                uploaded_file = st.file_uploader("Upload Machine Sensor CSV", type=["csv"])
 
         if uploaded_file is not None:
             try:
@@ -207,132 +421,163 @@ def main():
 
                     m1, m2, m3 = st.columns(3)
                     m1.metric("Machines Analyzed", f"{total_machines:,}")
-                    m2.metric("High-Risk Failures", f"{at_risk:,}", delta=f"{(at_risk/total_machines*100):.1f}%" if total_machines else "0%")
+                    m2.metric("High-Risk Failures", f"{at_risk:,}", delta=f"{(at_risk/total_machines*100):.1f}%" if total_machines else "0%", delta_color="inverse")
                     m3.metric("Healthy Machines", f"{total_machines - at_risk:,}")
 
-                    st.subheader("Prediction Results")
-                    st.dataframe(result_df, width='stretch')
-
-                    st.download_button(
-                        label="⬇️ Download Prediction Report (CSV)",
-                        data=result_df.to_csv(index=False).encode('utf-8'),
-                        file_name="batch_prediction_results.csv",
-                        mime="text/csv",
-                        type="primary"
-                    )
+                    with st.container(border=True):
+                        st.subheader("Prediction Results")
+                        st.dataframe(result_df, use_container_width=True)
+                        st.download_button(
+                            label="⬇️ Download Prediction Report (CSV)",
+                            data=result_df.to_csv(index=False).encode('utf-8'),
+                            file_name="batch_prediction_results.csv",
+                            mime="text/csv",
+                            type="primary"
+                        )
             except Exception as e:
                 st.error(f"Error processing file: {e}")
 
+    # ==================== TAB 3: MODEL PERFORMANCE ====================
     with tab3:
-        st.header("Model Performance Comparison")
-        
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            fig = px.bar(metrics_df, x='Model', y=['F1_Score', 'Recall', 'Precision', 'ROC_AUC'],
-                        barmode='group', title="Test Set Metrics",
-                        color_discrete_sequence=px.colors.qualitative.Set2)
-            fig.update_layout(height=400, yaxis_title="Score")
-            st.plotly_chart(fig, width='stretch')
-        
-        with col2:
-            best_idx = metrics_df['F1_Score'].idxmax()
-            best_model = metrics_df.loc[best_idx, 'Model']
-            
-            st.metric("Best Model (F1)", best_model)
-            st.metric("Best F1-Score", f"{metrics_df.loc[best_idx, 'F1_Score']:.3f}")
-            st.metric("Best Recall", f"{metrics_df.loc[best_idx, 'Recall']:.3f}")
-            st.metric("Best ROC-AUC", f"{metrics_df.loc[best_idx, 'ROC_AUC']:.3f}")
-            
-            st.markdown("### Cross-Validation Results (5-Fold)")
-            cv_data = pd.DataFrame({
-                'Model': ['Logistic Regression', 'Decision Tree', 'Random Forest', 'XGBoost'],
-                'F1_Mean': [0.235, 0.963, 0.984, 0.976],
-                'F1_Std': [0.016, 0.004, 0.003, 0.002],
-                'Recall_Mean': [0.816, 0.975, 0.991, 0.997],
-                'Recall_Std': [0.080, 0.005, 0.004, 0.002]
-            })
-            
-            fig_cv = go.Figure()
-            fig_cv.add_trace(go.Bar(
-                name='F1-Score', x=cv_data['Model'], y=cv_data['F1_Mean'],
-                error_y=dict(type='data', array=cv_data['F1_Std']),
-                marker_color='#2ecc71'
-            ))
-            fig_cv.add_trace(go.Bar(
-                name='Recall', x=cv_data['Model'], y=cv_data['Recall_Mean'],
-                error_y=dict(type='data', array=cv_data['Recall_Std']),
-                marker_color='#3498db'
-            ))
-            fig_cv.update_layout(
-                barmode='group', height=400,
-                title="5-Fold Cross-Validation",
-                yaxis_title="Score"
-            )
-            st.plotly_chart(fig_cv, width='stretch')
-        
-        st.markdown("### Confusion Matrix (Best Model: Random Forest)")
-        cm = np.array([[1894, 38], [16, 52]])
-        fig_cm = px.imshow(cm, text_auto=True, aspect="auto",
-                          labels=dict(x="Predicted", y="Actual", color="Count"),
-                          x=['No Failure', 'Failure'], y=['No Failure', 'Failure'],
-                          color_continuous_scale='Blues')
-        fig_cm.update_layout(height=350)
-        st.plotly_chart(fig_cm, width='stretch')
-        
-        st.dataframe(metrics_df.style.format({
-            'F1_Score': '{:.3f}', 'Recall': '{:.3f}', 
-            'Precision': '{:.3f}', 'ROC_AUC': '{:.3f}'
-        }).highlight_max(axis=0), width='stretch')
-    
-    with tab4:
-        st.header("Dataset Explorer")
-        
-        st.metric("Total Samples", f"{len(df):,}")
-        st.metric("Failure Rate", f"{df['Machine failure'].mean():.2%}")
-        st.metric("Features", "6 (excl. leakage cols)")
-        
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            fig_dist = px.histogram(df, x='Air temperature [K]', color='Machine failure',
-                                   nbins=30, title="Air Temperature by Failure",
-                                   color_discrete_map={0: 'green', 1: 'red'})
-            st.plotly_chart(fig_dist, width='stretch')
-            
-            fig_type = px.histogram(df, x='Type', color='Machine failure',
-                                   barmode='group', title="Failures by Product Type",
-                                   color_discrete_map={0: 'green', 1: 'red'})
-            st.plotly_chart(fig_type, width='stretch')
-        
-        with col2:
-            fig_tool = px.box(df, x='Machine failure', y='Tool wear [min]',
-                             title="Tool Wear by Failure",
-                             color='Machine failure',
-                             color_discrete_map={0: 'green', 1: 'red'})
-            st.plotly_chart(fig_tool, width='stretch')
-            
-            fig_torque = px.box(df, x='Machine failure', y='Torque [Nm]',
-                               title="Torque by Failure",
-                               color='Machine failure',
-                               color_discrete_map={0: 'green', 1: 'red'})
-            st.plotly_chart(fig_torque, width='stretch')
-        
-        numeric_cols = ['Air temperature [K]', 'Process temperature [K]', 
-                       'Rotational speed [rpm]', 'Torque [Nm]', 'Tool wear [min]']
-        corr = df[numeric_cols + ['Machine failure']].corr()
-        fig_corr = px.imshow(corr, text_auto='.2f', aspect="auto",
-                            color_continuous_scale='RdBu_r', zmin=-1, zmax=1,
-                            title="Feature Correlation Matrix")
-        st.plotly_chart(fig_corr, width='stretch')
-        
-        with st.expander("View Raw Data Sample"):
-            st.dataframe(df.head(20), width='stretch')
-    
-    with tab5:
-        st.header("About This Project")
+        st.subheader("📊 Model Performance Comparison")
 
-        st.markdown("""
+        best_idx = metrics_df['F1_Score'].idxmax()
+        best_model = metrics_df.loc[best_idx, 'Model']
+
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Best Model (F1)", best_model)
+        k2.metric("Best F1-Score", f"{metrics_df.loc[best_idx, 'F1_Score']:.3f}")
+        k3.metric("Best Recall", f"{metrics_df.loc[best_idx, 'Recall']:.3f}")
+        k4.metric("Best ROC-AUC", f"{metrics_df.loc[best_idx, 'ROC_AUC']:.3f}")
+
+        st.write("")
+        col1, col2 = st.columns(2, gap="large")
+
+        with col1:
+            with st.container(border=True):
+                fig = px.bar(
+                    metrics_df, x='Model', y=['F1_Score', 'Recall', 'Precision', 'ROC_AUC'],
+                    barmode='group', title="Test Set Metrics Comparison",
+                    color_discrete_sequence=['#38bdf8', '#22c55e', '#f59e0b', '#a855f7']
+                )
+                fig = style_plotly(fig, height=380)
+                fig.update_layout(yaxis_title="Score")
+                st.plotly_chart(fig, use_container_width=True)
+
+        with col2:
+            with st.container(border=True):
+                cv_data = pd.DataFrame({
+                    'Model': ['Logistic Regression', 'Decision Tree', 'Random Forest', 'XGBoost'],
+                    'F1_Mean': [0.235, 0.963, 0.984, 0.976],
+                    'F1_Std': [0.016, 0.004, 0.003, 0.002],
+                    'Recall_Mean': [0.816, 0.975, 0.991, 0.997],
+                    'Recall_Std': [0.080, 0.005, 0.004, 0.002]
+                })
+
+                fig_cv = go.Figure()
+                fig_cv.add_trace(go.Bar(
+                    name='F1-Score', x=cv_data['Model'], y=cv_data['F1_Mean'],
+                    error_y=dict(type='data', array=cv_data['F1_Std']),
+                    marker_color='#22c55e'
+                ))
+                fig_cv.add_trace(go.Bar(
+                    name='Recall', x=cv_data['Model'], y=cv_data['Recall_Mean'],
+                    error_y=dict(type='data', array=cv_data['Recall_Std']),
+                    marker_color='#38bdf8'
+                ))
+                fig_cv = style_plotly(fig_cv, height=380)
+                fig_cv.update_layout(barmode='group', title="5-Fold Cross-Validation", yaxis_title="Score")
+                st.plotly_chart(fig_cv, use_container_width=True)
+
+        with st.container(border=True):
+            st.markdown("##### Confusion Matrix (Best Model: Random Forest)")
+            cm = np.array([[1894, 38], [16, 52]])
+            fig_cm = px.imshow(
+                cm, text_auto=True, aspect="auto",
+                labels=dict(x="Predicted", y="Actual", color="Count"),
+                x=['No Failure', 'Failure'], y=['No Failure', 'Failure'],
+                color_continuous_scale='Blues'
+            )
+            fig_cm = style_plotly(fig_cm, height=320)
+            st.plotly_chart(fig_cm, use_container_width=True)
+
+        with st.container(border=True):
+            st.markdown("##### Detailed Metrics Table")
+            st.dataframe(metrics_df.style.format({
+                'F1_Score': '{:.3f}', 'Recall': '{:.3f}',
+                'Precision': '{:.3f}', 'ROC_AUC': '{:.3f}'
+            }).highlight_max(axis=0), use_container_width=True)
+
+    # ==================== TAB 4: DATA EXPLORER ====================
+    with tab4:
+        st.subheader("📈 Dataset Explorer")
+
+        d1, d2, d3 = st.columns(3)
+        d1.metric("Total Samples", f"{len(df):,}")
+        d2.metric("Failure Rate", f"{df['Machine failure'].mean():.2%}")
+        d3.metric("Input Features", "6 (excl. leakage cols)")
+
+        st.write("")
+        col1, col2 = st.columns(2, gap="large")
+
+        with col1:
+            with st.container(border=True):
+                fig_dist = px.histogram(
+                    df, x='Air temperature [K]', color='Machine failure',
+                    nbins=30, title="Air Temperature by Failure",
+                    color_discrete_map={0: '#22c55e', 1: '#ef4444'}
+                )
+                st.plotly_chart(style_plotly(fig_dist, 330), use_container_width=True)
+
+            with st.container(border=True):
+                fig_type = px.histogram(
+                    df, x='Type', color='Machine failure',
+                    barmode='group', title="Failures by Product Type",
+                    color_discrete_map={0: '#22c55e', 1: '#ef4444'}
+                )
+                st.plotly_chart(style_plotly(fig_type, 330), use_container_width=True)
+
+        with col2:
+            with st.container(border=True):
+                fig_tool = px.box(
+                    df, x='Machine failure', y='Tool wear [min]',
+                    title="Tool Wear by Failure",
+                    color='Machine failure',
+                    color_discrete_map={0: '#22c55e', 1: '#ef4444'}
+                )
+                st.plotly_chart(style_plotly(fig_tool, 330), use_container_width=True)
+
+            with st.container(border=True):
+                fig_torque = px.box(
+                    df, x='Machine failure', y='Torque [Nm]',
+                    title="Torque by Failure",
+                    color='Machine failure',
+                    color_discrete_map={0: '#22c55e', 1: '#ef4444'}
+                )
+                st.plotly_chart(style_plotly(fig_torque, 330), use_container_width=True)
+
+        with st.container(border=True):
+            numeric_cols = [
+                'Air temperature [K]', 'Process temperature [K]',
+                'Rotational speed [rpm]', 'Torque [Nm]', 'Tool wear [min]'
+            ]
+            corr = df[numeric_cols + ['Machine failure']].corr()
+            fig_corr = px.imshow(
+                corr, text_auto='.2f', aspect="auto",
+                color_continuous_scale='RdBu_r', zmin=-1, zmax=1,
+                title="Feature Correlation Matrix"
+            )
+            st.plotly_chart(style_plotly(fig_corr, 400), use_container_width=True)
+
+        with st.expander("View Raw Data Sample (Top 20 Rows)"):
+            st.dataframe(df.head(20), use_container_width=True)
+
+    # ==================== TAB 5: ABOUT ====================
+    with tab5:
+        st.subheader("ℹ️ About This Project")
+
+        with st.container(border=True):
+            st.markdown("""
 ### Predictive Maintenance for Industrial Machines
 
 **Objective**: Predict whether an industrial machine will fail based on sensor readings.
@@ -367,8 +612,9 @@ def main():
 **Explainability**: SHAP (SHapley Additive exPlanations)
 """)
 
-        st.markdown("### Key Results")
-        st.markdown("""
+        with st.container(border=True):
+            st.markdown("### Key Results")
+            st.markdown("""
 | Model | F1-Score | Recall | Precision | ROC-AUC |
 |-------|----------|--------|-----------|---------|
 | **Random Forest** | **0.634** | **0.765** | **0.542** | **0.979** |
@@ -377,17 +623,21 @@ def main():
 | Logistic Regression | 0.242 | 0.838 | 0.141 | 0.906 |
 """)
 
-        st.markdown("""
+        c1, c2 = st.columns(2, gap="large")
+        with c1:
+            with st.container(border=True):
+                st.markdown("""
 ### Team — GRP-06 (MITS Gwalior)
 - **Ragini Kirar** — Batch CSV Prediction Module, Pipeline Verification & Deployment
 - **Muskan Chhonkar** — Project Documentation & Reporting
 - **Aarav Shrivastava** — Core ML Modeling & Dashboard Setup
 """)
-
-        st.markdown("""
+        with c2:
+            with st.container(border=True):
+                st.markdown("""
 ### Technical Details
 - **Framework**: Python, scikit-learn, XGBoost, imbalanced-learn, SHAP
-- **Deployment**: Streamlit
+- **Deployment**: Streamlit Community Cloud
 - **Data Source**: UCI Machine Learning Repository
 - **License**: CC BY 4.0
 """)
