@@ -416,4 +416,215 @@ def main():
                     mime="text/csv",
                     use_container_width=True
                 )
-            with
+            with st.container(border=True):
+                        st.subheader("Prediction Results")
+                        st.dataframe(result_df, use_container_width=True)
+                        st.download_button(
+                            label="⬇️ Download Prediction Report (CSV)",
+                            data=result_df.to_csv(index=False).encode('utf-8'),
+                            file_name="batch_prediction_results.csv",
+                            mime="text/csv",
+                            type="primary"
+                        )
+            except Exception as e:
+                st.error(f"Error processing file: {e}")
+
+    # ==================== TAB 3: MODEL PERFORMANCE ====================
+    with tab3:
+        st.subheader("📊 Model Performance Comparison")
+
+        best_idx = metrics_df['F1_Score'].idxmax()
+        best_model = metrics_df.loc[best_idx, 'Model']
+
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Best Model (F1)", best_model)
+        k2.metric("Best F1-Score", f"{metrics_df.loc[best_idx, 'F1_Score']:.3f}")
+        k3.metric("Best Recall", f"{metrics_df.loc[best_idx, 'Recall']:.3f}")
+        k4.metric("Best ROC-AUC", f"{metrics_df.loc[best_idx, 'ROC_AUC']:.3f}")
+
+        st.write("")
+        col1, col2 = st.columns(2, gap="large")
+
+        with col1:
+            with st.container(border=True):
+                fig = px.bar(
+                    metrics_df, x='Model', y=['F1_Score', 'Recall', 'Precision', 'ROC_AUC'],
+                    barmode='group', title="Test Set Metrics Comparison",
+                    color_discrete_sequence=['#38bdf8', '#22c55e', '#f59e0b', '#a855f7']
+                )
+                fig = style_plotly(fig, height=380)
+                fig.update_layout(yaxis_title="Score")
+                st.plotly_chart(fig, use_container_width=True)
+
+        with col2:
+            with st.container(border=True):
+                cv_data = pd.DataFrame({
+                    'Model': ['Logistic Regression', 'Decision Tree', 'Random Forest', 'XGBoost'],
+                    'F1_Mean': [0.235, 0.963, 0.984, 0.976],
+                    'F1_Std': [0.016, 0.004, 0.003, 0.002],
+                    'Recall_Mean': [0.816, 0.975, 0.991, 0.997],
+                    'Recall_Std': [0.080, 0.005, 0.004, 0.002]
+                })
+
+                fig_cv = go.Figure()
+                fig_cv.add_trace(go.Bar(
+                    name='F1-Score', x=cv_data['Model'], y=cv_data['F1_Mean'],
+                    error_y=dict(type='data', array=cv_data['F1_Std']),
+                    marker_color='#22c55e'
+                ))
+                fig_cv.add_trace(go.Bar(
+                    name='Recall', x=cv_data['Model'], y=cv_data['Recall_Mean'],
+                    error_y=dict(type='data', array=cv_data['Recall_Std']),
+                    marker_color='#38bdf8'
+                ))
+                fig_cv = style_plotly(fig_cv, height=380)
+                fig_cv.update_layout(barmode='group', title="5-Fold Cross-Validation", yaxis_title="Score")
+                st.plotly_chart(fig_cv, use_container_width=True)
+
+        with st.container(border=True):
+            st.markdown("##### Confusion Matrix (Best Model: Random Forest)")
+            cm = np.array([[1894, 38], [16, 52]])
+            fig_cm = px.imshow(
+                cm, text_auto=True, aspect="auto",
+                labels=dict(x="Predicted", y="Actual", color="Count"),
+                x=['No Failure', 'Failure'], y=['No Failure', 'Failure'],
+                color_continuous_scale='Blues'
+            )
+            fig_cm = style_plotly(fig_cm, height=320)
+            st.plotly_chart(fig_cm, use_container_width=True)
+
+        with st.container(border=True):
+            st.markdown("##### Detailed Metrics Table")
+            st.dataframe(metrics_df.style.format({
+                'F1_Score': '{:.3f}', 'Recall': '{:.3f}',
+                'Precision': '{:.3f}', 'ROC_AUC': '{:.3f}'
+            }).highlight_max(axis=0), use_container_width=True)
+
+    # ==================== TAB 4: DATA EXPLORER ====================
+    with tab4:
+        st.subheader("📈 Dataset Explorer")
+
+        d1, d2, d3 = st.columns(3)
+        d1.metric("Total Samples", f"{len(df):,}")
+        d2.metric("Failure Rate", f"{df['Machine failure'].mean():.2%}")
+        d3.metric("Input Features", "6 (excl. leakage cols)")
+
+        st.write("")
+        col1, col2 = st.columns(2, gap="large")
+
+        with col1:
+            with st.container(border=True):
+                fig_dist = px.histogram(
+                    df, x='Air temperature [K]', color='Machine failure',
+                    nbins=30, title="Air Temperature by Failure",
+                    color_discrete_map={0: '#22c55e', 1: '#ef4444'}
+                )
+                st.plotly_chart(style_plotly(fig_dist, 330), use_container_width=True)
+
+            with st.container(border=True):
+                fig_type = px.histogram(
+                    df, x='Type', color='Machine failure',
+                    barmode='group', title="Failures by Product Type",
+                    color_discrete_map={0: '#22c55e', 1: '#ef4444'}
+                )
+                st.plotly_chart(style_plotly(fig_type, 330), use_container_width=True)
+
+        with col2:
+            with st.container(border=True):
+                fig_tool = px.box(
+                    df, x='Machine failure', y='Tool wear [min]',
+                    title="Tool Wear by Failure",
+                    color='Machine failure',
+                    color_discrete_map={0: '#22c55e', 1: '#ef4444'}
+                )
+                st.plotly_chart(style_plotly(fig_tool, 330), use_container_width=True)
+
+            with st.container(border=True):
+                fig_torque = px.box(
+                    df, x='Machine failure', y='Torque [Nm]',
+                    title="Torque by Failure",
+                    color='Machine failure',
+                    color_discrete_map={0: '#22c55e', 1: '#ef4444'}
+                )
+                st.plotly_chart(style_plotly(fig_torque, 330), use_container_width=True)
+
+        with st.container(border=True):
+            numeric_cols = [
+                'Air temperature [K]', 'Process temperature [K]',
+                'Rotational speed [rpm]', 'Torque [Nm]', 'Tool wear [min]'
+            ]
+            corr = df[numeric_cols + ['Machine failure']].corr()
+            fig_corr = px.imshow(
+                corr, text_auto='.2f', aspect="auto",
+                color_continuous_scale='RdBu_r', zmin=-1, zmax=1,
+                title="Feature Correlation Matrix"
+            )
+            st.plotly_chart(style_plotly(fig_corr, 400), use_container_width=True)
+
+        with st.expander("View Raw Data Sample (Top 20 Rows)"):
+            st.dataframe(df.head(20), use_container_width=True)
+
+    # ==================== TAB 5: ABOUT ====================
+    with tab5:
+        st.subheader("ℹ️ About This Project")
+
+        with st.container(border=True):
+            st.markdown("""
+### Predictive Maintenance for Industrial Machines
+
+**Objective**: Predict industrial machine failures early from real-time sensor readings to reduce unplanned downtime and maintenance costs.
+
+**Dataset**: UCI AI4I 2020 Predictive Maintenance Dataset (10,000 samples)
+
+**Features Used**:
+- Air Temperature [K]
+- Process Temperature [K]
+- Rotational Speed [rpm]
+- Torque [Nm]
+- Tool Wear [min]
+- Product Type (L / M / H)
+
+**Data Leakage Prevention** *(excluded auxiliary failure flags)*:
+- TWF (Tool Wear Failure), HDF (Heat Dissipation Failure), PWF (Power Failure), OSF (Overstrain Failure), RNF (Random Failure)
+
+**Class Imbalance Handling**: SMOTE + Class Weights (3.4% failure rate)
+
+**Explainability**: SHAP (SHapley Additive exPlanations)
+""")
+
+        with st.container(border=True):
+            st.markdown("### Model Benchmark Results")
+            st.markdown("""
+| Model | F1-Score | Recall | Precision | ROC-AUC |
+|-------|----------|--------|-----------|---------|
+| **Random Forest** ⭐ | **0.634** | **0.765** | **0.542** | **0.979** |
+| XGBoost | 0.567 | 0.868 | 0.421 | 0.965 |
+| Decision Tree | 0.489 | 0.824 | 0.348 | 0.896 |
+| Logistic Regression | 0.242 | 0.838 | 0.141 | 0.906 |
+""")
+
+        c1, c2 = st.columns(2, gap="large")
+        with c1:
+            with st.container(border=True):
+                st.markdown("""
+### Key Capabilities
+- **Real-Time Risk Scoring** with interactive gauge & 1-click scenarios
+- **Actionable Alerts** suggesting targeted maintenance actions
+- **Batch CSV Diagnostics** with downloadable prediction reports
+- **Model Explainability** via normalized contributions & SHAP
+""")
+        with c2:
+            with st.container(border=True):
+                st.markdown("""
+### Technical Stack
+- **ML & Data**: Python, scikit-learn, XGBoost, imbalanced-learn, SHAP
+- **Visualization**: Plotly, Pandas, NumPy
+- **Deployment**: Streamlit Community Cloud
+- **Data Source**: UCI Machine Learning Repository (CC BY 4.0)
+""")
+
+        st.markdown("---")
+        st.caption("SenseMaint AI • Industrial Predictive Maintenance Analytics")
+
+if __name__ == "__main__":
+    main()
